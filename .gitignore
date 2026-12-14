@@ -1,0 +1,12 @@
+# Environment secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Dependencies & build artifacts
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+dist/

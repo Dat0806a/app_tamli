@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#121024">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="LuckyDream - Chatbot tâm lý đồng hành ấm áp, lắng nghe và chia sẻ cùng bạn.">
+  <title>LuckyDream - Chatbot Tâm Lý</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Ambient backdrop for large/desktop screens -->
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <!-- Main Viewport Container -->
+  <div class="app-viewport" id="appViewport">
+    
+    <!-- Video Background Layer (Seamless Dual-Buffer Architecture) -->
+    <div class="video-container" id="videoContainer">
+      <video 
+        id="bgVideoA" 
+        class="bg-video visible-base" 
+        autoplay 
+        muted 
+        playsinline 
+        webkit-playsinline
+        x5-playsinline
+        preload="auto"
+        poster="bg_poster.jpg">
+        <source src="bg.mp4" type="video/mp4">
+        Trình duyệt của bạn không hỗ trợ phát video background.
+      </video>
+      <video 
+        id="bgVideoB" 
+        class="bg-video standby-ready" 
+        muted 
+        playsinline 
+        webkit-playsinline
+        x5-playsinline
+        preload="auto"
+        poster="bg_poster.jpg">
+        <source src="bg.mp4" type="video/mp4">
+      </video>
+      <!-- Soft dreamy depth vignettes -->
+      <div class="dream-vignette top-vignette" aria-hidden="true"></div>
+      <div class="dream-vignette bottom-vignette" aria-hidden="true"></div>
+    </div>
+
+    <!-- UI Overlay Layer -->
+    <div class="ui-layer">
+
+      <!-- Header: Logo at center, Settings & Notifications at top right -->
+      <header class="app-header">
+        <!-- Centered Logo across all characters (exact match to reference design) -->
+        <div class="header-logo-box" id="headerLogoBox" role="button" tabindex="0" title="LuckyDream - Nhấn để đổi bạn đồng hành">
+          <img src="logo_white.png" alt="LuckyDream" class="app-logo">
+        </div>
+
+        <div class="header-actions">
+          <button id="btnSettings" class="glass-icon-btn" aria-label="Cài đặt" title="Cài đặt ứng dụng">
+            <!-- Settings / Sliders Icon -->
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </button>
+
+          <button id="btnNotifications" class="glass-icon-btn" aria-label="Thông báo" title="Thông báo">
+            <!-- Bell Icon -->
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span class="notification-indicator" id="notifBadge"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Center Space (character focus area - unobstructed) -->
+      <div class="character-focus-zone" aria-live="polite">
+        <!-- User recognized speech bubble (Glassmorphism, fades out 5s after completion) -->
+        <div class="subtle-speech-bubble user-speech-bubble" id="userSpeechBubble" role="status">
+          <div class="bubble-meta user-bubble-meta">
+            <span class="bubble-speaker-name user-speaker-label">Bạn</span>
+            <span class="bubble-live-dot user-live-dot"></span>
+          </div>
+          <p id="userSpeechText"></p>
+        </div>
+
+        <!-- AI character speech subtitle (Glassmorphism, stays during speech + 5s after completion) -->
+        <div class="subtle-speech-bubble ai-speech-bubble" id="speechBubble" role="status">
+          <!-- Companion Meta Header -->
+          <div class="bubble-meta">
+            <img src="logo.jpg" class="bubble-logo-badge non-star-only" alt="LuckyDream">
+            <span class="bubble-speaker-name" id="bubbleSpeakerName">Ngôi Sao</span>
+            <span class="bubble-live-dot"></span>
+          </div>
+          <p id="speechText"></p>
+        </div>
+      </div>
+
+      <!-- Bottom Interaction Area: Centered Microphone Button -->
+      <footer class="app-footer">
+        <div class="mic-wrapper">
+          <!-- Expanding acoustic pulse waves -->
+          <div class="mic-wave-pulse" id="micWavePulse" aria-hidden="true">
+            <span class="pulse-ring ring-1"></span>
+            <span class="pulse-ring ring-2"></span>
+            <span class="pulse-ring ring-3"></span>
+          </div>
+
+          <!-- Main Microphone Button -->
+          <button id="micBtn" class="main-mic-btn state-idle" aria-label="Nhấn để bắt đầu trò chuyện">
+            <!-- Ambient breathing glow background -->
+            <div class="mic-glow-layer"></div>
+            
+            <div class="mic-glass-core">
+              <!-- Visualizer sound bars (visible in listening & speaking states) -->
+              <div class="audio-bars" id="audioBars" aria-hidden="true">
+                <span class="bar bar-1"></span>
+                <span class="bar bar-2"></span>
+                <span class="bar bar-3"></span>
+                <span class="bar bar-4"></span>
+                <span class="bar bar-5"></span>
+              </div>
+
+              <!-- Waiting / Processing Starlight Spinner -->
+              <div class="processing-glow" id="processingGlow" aria-hidden="true">
+                <div class="dream-spinner"></div>
+              </div>
+
+              <!-- Main Microphone SVG -->
+              <svg class="mic-svg" id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+
+              <!-- Muted Microphone SVG (visible when mic is paused/muted) -->
+              <svg class="mic-muted-svg" id="micMutedIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+                <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+                <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </div>
+          </button>
+
+          <!-- Status caption below mic -->
+          <div class="status-caption-container">
+            <p class="status-caption" id="statusCaption">Nhấn để bắt đầu trò chuyện</p>
+            <button type="button" class="end-session-pill hidden" id="endSessionBtn" aria-label="Kết thúc phiên trò chuyện">
+              <span class="end-dot" aria-hidden="true"></span>
+              <span>Kết thúc cuộc trò chuyện</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+
+    <!-- Glassmorphic Modals: Settings & Notifications -->
+    <!-- Settings Drawer / Modal -->
+    <div class="glass-modal-backdrop" id="settingsModal" aria-hidden="true">
+      <div class="glass-modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="settingsTitle" class="modal-title">Cài đặt LuckyDream</h2>
+          <button class="modal-close-btn" id="closeSettingsBtn" aria-label="Đóng cài đặt">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Character / Companion Section -->
+          <div class="setting-section-tag">
+            <span class="tag-accent">✦</span>
+            <span>Người Bạn Đồng Hành</span>
+          </div>
+
+          <div class="setting-item character-setting-item">
+            <div class="setting-label-group">
+              <span class="setting-name">Thay đổi nhân vật</span>
+              <span class="setting-desc" id="settingCompanionDesc">Đang chọn: Ngôi Sao</span>
+            </div>
+            <button type="button" class="glass-pill-btn" id="btnOpenCharPicker" title="Mở danh sách nhân vật">
+              <span>Đổi nhân vật</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Quick 1-tap Character Selector in Settings -->
+          <div class="settings-char-grid" id="settingsCharGrid">
+            <button type="button" class="settings-char-card active" data-char="star" title="Chọn bạn Ngôi Sao">
+              <div class="char-card-avatar">
+                <img src="thumb_star.jpg" alt="Ngôi Sao">
+              </div>
+              <div class="char-card-details">
+                <span class="char-card-name">Ngôi Sao</span>
+                <span class="char-card-tag">Mặc định</span>
+              </div>
+              <div class="char-card-check">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+            </button>
+
+            <button type="button" class="settings-char-card" data-char="female" title="Chọn bạn An Nhiên (Nữ)">
+              <div class="char-card-avatar">
+                <img src="thumb_female.jpg" alt="An Nhiên">
+              </div>
+              <div class="char-card-details">
+                <span class="char-card-name">An Nhiên (Nữ)</span>
+                <span class="char-card-tag">Dịu dàng</span>
+              </div>
+              <div class="char-card-check">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+            </button>
+
+            <button type="button" class="settings-char-card" data-char="male" title="Chọn bạn Minh Triết (Nam)">
+              <div class="char-card-avatar">
+                <img src="thumb_male.jpg" alt="Minh Triết">
+              </div>
+              <div class="char-card-details">
+                <span class="char-card-name">Minh Triết (Nam)</span>
+                <span class="char-card-tag">Điềm tĩnh</span>
+              </div>
+              <div class="char-card-check">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              </div>
+            </button>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="setting-section-tag">
+            <span class="tag-accent">✦</span>
+            <span>Tương Tác & Âm Thanh</span>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label-group">
+              <span class="setting-name">Âm thanh êm dịu</span>
+              <span class="setting-desc">Nhạc nền sóng não thư giãn khi trò chuyện</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggleAmbientSound" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label-group">
+              <span class="setting-name">Giọng nói LuckyDream</span>
+              <span class="setting-desc">Tùy chỉnh tông giọng thấu cảm, ấm áp</span>
+            </div>
+            <select class="glass-select" id="voiceToneSelect">
+              <option value="warm" selected>Ấm áp & Dịu dàng</option>
+              <option value="calm">Bình yên & Thư thái</option>
+              <option value="deep">Trầm lắng & Vỗ về</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label-group">
+              <span class="setting-name">Tốc độ trò chuyện</span>
+              <span class="setting-desc" id="speedDesc">Thư thả (0.9x)</span>
+            </div>
+            <input type="range" class="glass-slider" id="voiceSpeedRange" min="0.7" max="1.2" step="0.1" value="0.9">
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label-group">
+              <span class="setting-name">Rung phản hồi (Haptics)</span>
+              <span class="setting-desc">Cảm giác êm ái khi nhấn nút mic</span>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="toggleHaptics" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-item">
+            <div class="setting-label-group">
+              <span class="setting-name">Bộ nhớ phiên hiện tại</span>
+              <span class="setting-desc">Chỉ lưu tạm trong phiên, không lưu ghi âm</span>
+            </div>
+            <button type="button" class="glass-pill-btn" id="btnClearSessionMemory">
+              <span>Xóa lịch sử phiên</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications Drawer / Modal -->
+    <div class="glass-modal-backdrop" id="notifModal" aria-hidden="true">
+      <div class="glass-modal-card" role="dialog" aria-modal="true" aria-labelledby="notifTitle">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="notifTitle" class="modal-title">Thông báo ngọt ngào</h2>
+          <button class="modal-close-btn" id="closeNotifBtn" aria-label="Đóng thông báo">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body notif-list">
+          <div class="notif-card unread">
+            <div class="notif-badge-dot"></div>
+            <div class="notif-content">
+              <div class="notif-time">Vừa xong</div>
+              <h3 class="notif-heading">LuckyDream đang ở đây</h3>
+              <p class="notif-text">Dù hôm nay có mệt mỏi thế nào, bạn cũng đã làm rất tốt rồi. Hãy cùng trò chuyện nhé!</p>
+            </div>
+          </div>
+
+          <div class="notif-card">
+            <div class="notif-content">
+              <div class="notif-time">Tối hôm qua</div>
+              <h3 class="notif-heading">Nhắc nhở giấc ngủ êm dịu</h3>
+              <p class="notif-text">Thả lỏng đôi vai, hít một hơi thật sâu và ngủ ngon nhé người bạn nhỏ.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dedicated Character Selection Screen (First-visit Onboarding & Modal Selector) -->
+    <div class="character-select-overlay" id="characterSelectModal" data-preview-char="star" aria-hidden="true">
+      <div class="char-modal-backdrop" id="charModalBackdrop">
+        <div class="char-backdrop-orb char-orb-a" aria-hidden="true"></div>
+        <div class="char-backdrop-orb char-orb-b" aria-hidden="true"></div>
+      </div>
+
+      <div class="char-modal-container" role="dialog" aria-modal="true" aria-labelledby="charModalTitle" aria-describedby="charModalSubtitle">
+        <div class="char-modal-ambient" aria-hidden="true"></div>
+
+        <!-- Close button (shown when opened from settings, hidden on first visit) -->
+        <button type="button" class="char-modal-close-btn" id="closeCharModalBtn" aria-label="Đóng lựa chọn nhân vật">
+          <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+
+        <div class="char-modal-header">
+          <div class="char-brand-banner">
+            <div class="char-brand-badge-box">
+              <img src="logo.jpg" alt="LuckyDream" class="char-brand-logo">
+            </div>
+            <span class="char-brand-tagline">Không gian lắng nghe &amp; Chia sẻ cảm xúc</span>
+          </div>
+          <h2 id="charModalTitle" class="char-modal-title">Chọn Người Bạn Đồng Hành</h2>
+          <p id="charModalSubtitle" class="char-modal-subtitle">Hãy chọn người bạn mang lại cho bạn cảm giác an lành và thoải mái nhất hôm nay</p>
+        </div>
+
+        <div class="char-modal-body">
+          <div class="char-cards-list" id="charCardsList" role="radiogroup" aria-labelledby="charModalTitle">
+            <!-- Smoothly gliding selection frame -->
+            <div class="char-active-glider" id="charActiveGlider" aria-hidden="true"></div>
+
+            <!-- Card 1: Ngôi Sao -->
+            <div class="char-select-card active" data-char="star" role="radio" aria-checked="true" tabindex="0">
+              <div class="char-card-halo" aria-hidden="true"></div>
+              <div class="char-card-img-wrap">
+                <img src="thumb_star.jpg" alt="Ngôi Sao LuckyDream" class="char-img">
+                <div class="char-img-scrim" aria-hidden="true"></div>
+              </div>
+              <div class="char-content">
+                <div class="char-title-row">
+                  <div class="char-name-block">
+                    <h3 class="char-display-name">Ngôi Sao</h3>
+                    <span class="char-role-badge">Thần Hộ Mệnh</span>
+                  </div>
+                  <div class="char-selection-indicator" aria-hidden="true">
+                    <div class="indicator-inner">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+                <span class="char-badge star-pill">⭐ Tươi vui &amp; Ngọt ngào</span>
+                <p class="char-description">Năng lượng trong trẻo, hồn nhiên, sưởi ấm tâm hồn và mang đến giấc ngủ êm dịu cùng những ước mơ lấp lánh.</p>
+                <div class="char-features">
+                  <span class="feat-chip">Giao diện nguyên bản</span>
+                  <span class="feat-chip">Ấm áp &amp; Thư thái</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Bạn Nữ (An Nhiên) -->
+            <div class="char-select-card" data-char="female" role="radio" aria-checked="false" tabindex="0">
+              <div class="char-card-halo" aria-hidden="true"></div>
+              <div class="char-card-img-wrap">
+                <img src="thumb_female.jpg" alt="Nhân vật Nữ - An Nhiên" class="char-img">
+                <div class="char-img-scrim" aria-hidden="true"></div>
+              </div>
+              <div class="char-content">
+                <div class="char-title-row">
+                  <div class="char-name-block">
+                    <h3 class="char-display-name">An Nhiên</h3>
+                    <span class="char-role-badge">Nhân vật Nữ</span>
+                  </div>
+                  <div class="char-selection-indicator" aria-hidden="true">
+                    <div class="indicator-inner">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+                <span class="char-badge female-pill">🌸 Dịu dàng &amp; Vỗ về</span>
+                <p class="char-description">Giọng nói êm ái như tách trà ấm đêm khuya, kiên nhẫn lắng nghe mọi tâm sự sâu lắng mà không bao giờ phán xét bạn.</p>
+                <div class="char-features">
+                  <span class="feat-chip">Tone Hồng Trà Ấm</span>
+                  <span class="feat-chip">Thấu Cảm Đêm Muộn</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: Bạn Nam (Minh Triết) -->
+            <div class="char-select-card" data-char="male" role="radio" aria-checked="false" tabindex="0">
+              <div class="char-card-halo" aria-hidden="true"></div>
+              <div class="char-card-img-wrap">
+                <img src="thumb_male.jpg" alt="Nhân vật Nam - Minh Triết" class="char-img">
+                <div class="char-img-scrim" aria-hidden="true"></div>
+              </div>
+              <div class="char-content">
+                <div class="char-title-row">
+                  <div class="char-name-block">
+                    <h3 class="char-display-name">Minh Triết</h3>
+                    <span class="char-role-badge">Nhân vật Nam</span>
+                  </div>
+                  <div class="char-selection-indicator" aria-hidden="true">
+                    <div class="indicator-inner">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </div>
+                  </div>
+                </div>
+                <span class="char-badge male-pill">🌿 Điềm tĩnh &amp; Vững vàng</span>
+                <p class="char-description">Điểm tựa bình yên và vững chãi, cùng bạn giải tỏa áp lực, gỡ rối những suy nghĩ và tìm lại sự cân bằng trong tâm trí.</p>
+                <div class="char-features">
+                  <span class="feat-chip">Tone Xanh Đại Dương</span>
+                  <span class="feat-chip">Gỡ Rối &amp; Bình Yên</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="char-modal-actions">
+          <button type="button" class="char-confirm-cta" id="confirmCharacterBtn">
+            <span class="cta-text" id="confirmBtnText">Bắt đầu cùng Ngôi Sao</span>
+            <span class="cta-icon-wrap" aria-hidden="true">
+              <svg class="cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </span>
+          </button>
+          <div class="char-modal-footer-note">
+            <img src="logo.jpg" alt="LuckyDream" class="footer-note-logo">
+            <span>LuckyDream — AI đồng hành cảm xúc, không thay thế tư vấn y tế</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Character Switching Toast Notification -->
+    <div class="character-toast-pill" id="charToast" aria-live="polite"></div>
+
+    <!-- Microphone & Voice Data Processing Consent Modal -->
+    <div class="glass-modal-backdrop" id="voiceConsentModal" aria-hidden="true">
+      <div class="glass-modal-card consent-modal-card" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="consentTitle" class="modal-title">Bắt đầu trò chuyện bằng giọng nói</h2>
+          <button type="button" class="modal-close-btn" id="closeConsentBtn" aria-label="Đóng">
+            <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body consent-body">
+          <p class="consent-lead">Để LuckyDream có thể lắng nghe và phản hồi tự nhiên cùng bạn:</p>
+          <ul class="consent-points">
+            <li>Ứng dụng cần quyền truy cập <strong>microphone</strong> và xử lý lời nói tiếng Việt qua dịch vụ AI (Google Gemini) để tạo phản hồi đồng cảm.</li>
+            <li>Âm thanh giọng nói <strong>không được lưu trữ lâu dài</strong>; lịch sử câu chuyện chỉ giữ tạm thời trong phiên hiện tại.</li>
+            <li>LuckyDream là bạn đồng hành AI, <strong>không phải chuyên gia tâm lý được cấp phép</strong> và không thay thế chẩn đoán hay điều trị y tế.</li>
+          </ul>
+          <div class="consent-actions">
+            <button type="button" class="consent-btn-secondary" id="declineConsentBtn">Để sau</button>
+            <button type="button" class="consent-btn-primary" id="acceptConsentBtn">Đồng ý &amp; Bật Microphone</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verified Crisis Support Card (only displayed when crisis risk is detected) -->
+    <div class="crisis-support-overlay" id="crisisSupportCard" role="alertdialog" aria-modal="false" aria-labelledby="crisisTitle" aria-hidden="true">
+      <div class="crisis-card-glass">
+        <div class="crisis-card-header">
+          <span class="crisis-badge">Hỗ trợ an toàn khẩn cấp</span>
+          <button type="button" class="modal-close-btn crisis-close-btn" id="closeCrisisCardBtn" aria-label="Ẩn thẻ hỗ trợ">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <h3 id="crisisTitle" class="crisis-title">Bạn không đơn độc — Hãy kết nối hỗ trợ ngay</h3>
+        <p id="crisisGuidance" class="crisis-desc">LuckyDream không thể xử lý tình huống khẩn cấp y tế. Xin hãy liên hệ người thân hoặc đường dây trợ giúp dưới đây:</p>
+        <div id="crisisResourcesList" class="crisis-resources-list"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
