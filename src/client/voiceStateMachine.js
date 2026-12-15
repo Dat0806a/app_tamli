@@ -65,6 +65,8 @@ export class VoiceStateMachine {
     this.turnId = 0;
     this.activeAbortController = null;
     this.hasShownTtsQuotaNotice = false;
+    this.maxSessionHistoryTurns = 20;
+    this.sessionHistory = [];
   }
 
   getState() {
@@ -288,12 +290,14 @@ export class VoiceStateMachine {
     let streamedReply = '';
     let crisisInfo = null;
     let bubbleShown = false;
+    const historySnapshot = this.sessionHistory.slice();
 
     try {
       const donePayload = await streamAgentTurn({
         sessionId: this.sessionId,
         characterId: activeChar.id,
         transcript: clean,
+        history: historySnapshot,
         signal: controller.signal,
         onEvent: (eventName, payload) => {
           if (currentTurnId !== this.turnId || !this.sessionActive) return;
@@ -331,6 +335,14 @@ export class VoiceStateMachine {
 
       if (donePayload?.crisis?.detected && !crisisInfo) {
         this.consentSafetyUI.showCrisisCard(donePayload.crisis);
+      }
+
+      this.sessionHistory.push(
+        { role: 'user', text: clean },
+        { role: 'model', text: replyText }
+      );
+      if (this.sessionHistory.length > this.maxSessionHistoryTurns) {
+        this.sessionHistory = this.sessionHistory.slice(-this.maxSessionHistoryTurns);
       }
 
       this._startSpeakingTurn({
@@ -439,6 +451,7 @@ export class VoiceStateMachine {
     }
 
     this.sessionId = createSessionId();
+    this.sessionHistory = [];
 
     this.speechInput.stopAll();
     if (typeof this.speechOutput.cancelForCharacterSwitch === 'function') {
@@ -461,6 +474,7 @@ export class VoiceStateMachine {
   async clearMemory() {
     const oldSessionId = this.sessionId;
     this.sessionId = createSessionId();
+    this.sessionHistory = [];
     await clearServerSession(oldSessionId);
   }
 

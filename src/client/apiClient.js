@@ -10,7 +10,21 @@ export async function checkServerHealth() {
   return res.json();
 }
 
-export async function streamAgentTurn({ sessionId, characterId, transcript, signal, onEvent }) {
+function sanitizeOutgoingHistory(history, maxTurns = 20) {
+  if (!Array.isArray(history) || history.length === 0) return [];
+  const clean = [];
+  for (const item of history.slice(-maxTurns)) {
+    if (!item || typeof item !== 'object') continue;
+    const role = item.role === 'model' ? 'model' : (item.role === 'user' ? 'user' : null);
+    if (!role) continue;
+    const text = String(item.text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+    if (!text) continue;
+    clean.push({ role, text });
+  }
+  return clean;
+}
+
+export async function streamAgentTurn({ sessionId, characterId, transcript, history, signal, onEvent }) {
   if (!characterId || typeof characterId !== 'string') {
     const err = new Error('Thiếu mã nhân vật hợp lệ.');
     err.code = 'INVALID_CHARACTER';
@@ -18,10 +32,16 @@ export async function streamAgentTurn({ sessionId, characterId, transcript, sign
     throw err;
   }
 
+  const cleanHistory = sanitizeOutgoingHistory(history);
   const res = await fetch('/api/voice/turn', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sessionId, characterId, transcript }),
+    body: JSON.stringify({
+      sessionId,
+      characterId,
+      transcript,
+      ...(cleanHistory.length > 0 ? { history: cleanHistory } : {})
+    }),
     signal
   });
 

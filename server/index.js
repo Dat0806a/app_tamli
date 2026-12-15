@@ -87,7 +87,7 @@ app.get('/api/voices', (req, res) => {
 });
 
 app.post('/api/voice/turn', apiRateLimit, async (req, res) => {
-  const { sessionId, characterId, transcript } = req.body || {};
+  const { sessionId, characterId, transcript, history } = req.body || {};
   if (!sessionId || typeof sessionId !== 'string' || sessionId.length > 100) {
     return res.status(400).json({
       error: { code: 'INVALID_SESSION', message: 'Thiếu mã phiên hội thoại hợp lệ.' }
@@ -129,6 +129,7 @@ app.post('/api/voice/turn', apiRateLimit, async (req, res) => {
       sessionId,
       characterId: lockedProfile.characterId,
       transcript,
+      history,
       signal: abortController.signal,
       onEvent: (event, payload) => {
         sendSse(res, event, payload);

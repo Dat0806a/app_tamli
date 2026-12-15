@@ -1,7 +1,29 @@
-import { getCharacterPersona } from '../config.js';
+import { CONFIG, getCharacterPersona } from '../config.js';
 import { analyzeInput, normalizeText } from './inputAnalysis.js';
 import { buildCrisisResponse } from './crisisProtocol.js';
 import { buildAgentPrompt } from './promptBuilder.js';
+
+/**
+ * Sanitizes optional client-supplied conversation history for stateless serverless cold starts.
+ * Accepts only valid 'user' / 'model' turns with non-empty bounded text.
+ */
+export function sanitizeClientHistory(rawHistory, maxTurns = CONFIG.maxMemoryTurns) {
+  if (!Array.isArray(rawHistory) || rawHistory.length === 0) return [];
+  const limit = Math.max(1, Math.min(Number(maxTurns) || CONFIG.maxMemoryTurns, 40));
+  const bounded = rawHistory.slice(-limit);
+  const sanitized = [];
+
+  for (const item of bounded) {
+    if (!item || typeof item !== 'object') continue;
+    const role = item.role === 'model' ? 'model' : (item.role === 'user' ? 'user' : null);
+    if (!role) continue;
+    const text = normalizeText(item.text).slice(0, 1200);
+    if (!text) continue;
+    sanitized.push({ role, text });
+  }
+
+  return sanitized;
+}
 
 /**
  * Cleans markdown artifacts so AI text renders nicely in speech bubbles
@@ -21,7 +43,7 @@ export class VoiceAgentOrchestrator {
     this.memory = memory;
   }
 
-  async processTurn({ sessionId, characterId = 'star', transcript, signal, onEvent }) {
+  async processTurn({ sessionId, characterId = 'star', transcript, history: clientHistory, signal, onEvent }) {
     const cleanTranscript = normalizeText(transcript);
     if (!cleanTranscript) {
       const err = new Error('Nội dung lời nói trống.');
@@ -31,8 +53,35 @@ export class VoiceAgentOrchestrator {
     }
 
     const persona = getCharacterPersona(characterId);
-    const history = this.memory.getHistory(sessionId);
+    const serverHistory = this.memory.getHistory(sessionId);
+    const fallbackHistory =
+      serverHistory.length === 0
+        ? sanitizeClientHistory(clientHistory, this.memory?.maxTurns || CONFIG.maxMemoryTurns)
+        : [];
+    const history = serverHistory.length > 0 ? serverHistory : fallbackHistory;
     const analysis = analyzeInput(cleanTranscript, history);
+
+    const persistTurn = (replyText) => {
+      if (serverHistory.length === 0 && fallbackHistory.length > 0) {
+        for (const turn of fallbackHistory) {
+          this.memory.appendTurn(sessionId, {
+            role: turn.role,
+            text: turn.text,
+            characterId: persona.id
+          });
+        }
+      }
+      this.memory.appendTurn(sessionId, {
+        role: 'user',
+        text: cleanTranscript,
+        characterId: persona.id
+      });
+      this.memory.appendTurn(sessionId, {
+        role: 'model',
+        text: replyText,
+        characterId: persona.id
+      });
+    };
 
     onEvent?.('analysis', {
       topic: analysis.topic,
@@ -44,16 +93,7 @@ export class VoiceAgentOrchestrator {
     // Crisis Short-Circuit: deterministic, verified safety protocol
     if (analysis.crisis.detected) {
       const crisisPayload = buildCrisisResponse(persona, analysis.crisis.severity);
-      this.memory.appendTurn(sessionId, {
-        role: 'user',
-        text: cleanTranscript,
-        characterId: persona.id
-      });
-      this.memory.appendTurn(sessionId, {
-        role: 'model',
-        text: crisisPayload.replyText,
-        characterId: persona.id
-      });
+      persistTurn(crisisPayload.replyText);
 
       onEvent?.('crisis', crisisPayload.crisis);
       onEvent?.('delta', { delta: crisisPayload.replyText, fullText: crisisPayload.replyText });
@@ -100,16 +140,7 @@ export class VoiceAgentOrchestrator {
       throw err;
     }
 
-    this.memory.appendTurn(sessionId, {
-      role: 'user',
-      text: cleanTranscript,
-      characterId: persona.id
-    });
-    this.memory.appendTurn(sessionId, {
-      role: 'model',
-      text: finalReply,
-      characterId: persona.id
-    });
+    persistTurn(finalReply);
 
     onEvent?.('done', {
       replyText: finalReply,
